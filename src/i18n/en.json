@@ -1,0 +1,187 @@
+{
+  "editor": {
+    "title": "Pixel · Dither · ASCII",
+    "upload": {
+      "hint": "Drop an image here, choose a file, or paste (Ctrl/Cmd+V). Images stay in memory and are never uploaded. Only your settings are saved locally.",
+      "browse": "Choose image",
+      "sample": "Try a sample scene",
+      "dropHint": "or drag and drop",
+      "dropNow": "Drop to load the image",
+      "clear": "Remove image",
+      "fileLabel": "Image file",
+      "loaded": "{{name}} loaded.",
+      "empty": "No image loaded yet."
+    },
+    "modes": {
+      "label": "Style",
+      "pixel": "Pixel",
+      "dither": "Dither",
+      "ascii": "ASCII"
+    },
+    "controls": {
+      "heading": "Adjust",
+      "groupPixel": "Pixel art",
+      "groupAscii": "ASCII",
+      "pixelHint": "Nearest colour, no pattern: lower the width for chunkier pixels. The palette snaps every cell to its inks.",
+      "asciiHint": "Glyphs map dark to empty and light to dense. Original color with more colors gives finer tone steps.",
+      "characters": "Characters",
+      "charactersValue": "{{value}} characters wide",
+      "ramp": "Character set",
+      "asciiColour": "Glyph colour",
+      "asciiColourCell": "Cell colour",
+      "asciiColourMono": "Mono ink",
+      "asciiInvert": "Invert ramp",
+      "groupSize": "Size",
+      "groupDither": "Dither",
+      "width": "Width",
+      "widthValue": "{{value}} pixels wide",
+      "widthNumber": "Exact width",
+      "widthHint": "One dot per exported pixel: this is the output resolution, up to 4096.",
+      "widthInvalid": "Enter a whole number between {{min}} and {{max}}.",
+      "widthPresets": "Width presets",
+      "widthSource": "Source",
+      "widthSourceHint": "Use the image's own width ({{value}} px).",
+      "pixelSize": "Pixel size",
+      "pixelSizeValue": "{{value}} px per pixel",
+      "pixelSizeHint": "On-screen zoom only. The export is always 1:1.",
+      "algorithm": "Dithering algorithm",
+      "look": "Look",
+      "lookHint": "One click sets the palette style and the screen shape.",
+      "palette": "Palette",
+      "paletteHint": "Original color keeps the image's own colors; the rest set a stylized ink and paper.",
+      "colors": "Colors",
+      "colorsHint": "Fewer colors show a stronger screen (2 = duotone); more colors approach the photo.",
+      "customHex": "Custom hex palette",
+      "customHexHint": "One colour per token, e.g. #000000 #ff004d #ffffff. Validated colours apply on blur; at least 2 are required.",
+      "customHexInvalid": "{{count}} valid colour(s), {{invalid}} ignored: enter at least 2 hex values.",
+      "edge": "Edges",
+      "edgeOff": "Off",
+      "edgeSobel": "Sobel ink"
+    },
+    "ramps": {
+      "classic": "Classic",
+      "blocks": "Blocks",
+      "dots": "Dots",
+      "binary": "Binary"
+    },
+    "looks": {
+      "duotone": "Duotone screen",
+      "print": "Color screen",
+      "photo": "Photo dither"
+    },
+    "algorithms": {
+      "floyd": "Floyd-Steinberg",
+      "atkinson": "Atkinson",
+      "stucki": "Stucki",
+      "sierra": "Sierra",
+      "burkes": "Burkes",
+      "jjn": "Jarvis-Judice-Ninke",
+      "bayer4": "Bayer 4×4",
+      "bayer8": "Bayer 8×8",
+      "bluenoise": "Blue noise",
+      "threshold": "Threshold",
+      "halftone": "Halftone dots"
+    },
+    "algorithmHints": {
+      "floyd": "Error diffusion. The photo default: faithful tone, organic grain.",
+      "atkinson": "Classic Mac contrast: brighter highlights, deeper shadows, cleaner whites.",
+      "stucki": "Wide kernel: smooth gradients with fine detail.",
+      "sierra": "Wider still: softer transitions, less directional grain.",
+      "burkes": "Wide kernel without the third row: smooth and fast.",
+      "jjn": "The widest classic kernel: the smoothest tone on large rasters.",
+      "bayer4": "Ordered 4×4 screen. Visible, stable cells with a coarse step.",
+      "bayer8": "Ordered 8×8 screen. The print default: a fine, stable pattern that renders smooth tone.",
+      "bluenoise": "64×64 noise mask: natural grain, no repeating pattern.",
+      "threshold": "No dither. Hard edges and pure two-tone graphics.",
+      "halftone": "Newspaper screen: tone becomes dot size on a 6px grid."
+    },
+    "palettes": {
+      "original": "Original color",
+      "mono": "Mono",
+      "paper": "Paper",
+      "amber": "Amber",
+      "cyan": "Cyan",
+      "zine": "Zine",
+      "gameboy": "Game Boy",
+      "pico8": "PICO-8",
+      "custom": "Custom hex"
+    },
+    "edits": {
+      "heading": "Image edits",
+      "rotate": "Rotation",
+      "flipH": "Flip horizontal",
+      "flipV": "Flip vertical",
+      "invert": "Invert colors",
+      "background": "Transparent background",
+      "bgBlack": "Black",
+      "bgWhite": "White",
+      "brightness": "Brightness",
+      "brightnessValue": "{{value}}%",
+      "contrast": "Contrast",
+      "contrastValue": "{{value}}%",
+      "saturation": "Saturation",
+      "saturationValue": "{{value}}%",
+      "gamma": "Gamma",
+      "gammaValue": "{{value}}",
+      "crop": "Crop (%)",
+      "cropX": "Crop left",
+      "cropY": "Crop top",
+      "cropW": "Crop width",
+      "cropH": "Crop height",
+      "reset": "Reset image edits"
+    },
+    "preview": {
+      "heading": "Preview",
+      "loading": "Dithering…",
+      "canvasLabel": "Dithered preview: {{cols}} × {{rows}} pixels, {{algorithm}}",
+      "viewOriginal": "View original",
+      "viewProcessed": "View result",
+      "originalLabel": "Original image: {{cols}} × {{rows}} pixels",
+      "pixelLabel": "Pixel art preview: {{cols}} × {{rows}} pixels",
+      "asciiLabel": "ASCII preview: {{cols}} × {{rows}} characters",
+      "fit": "fit {{value}}%",
+      "updated": "Preview updated: {{cols}} × {{rows}} pixels."
+    },
+    "progress": {
+      "percent": "{{value}}%"
+    },
+    "export": {
+      "heading": "Export",
+      "png": "Download PNG",
+      "shortPng": "PNG",
+      "txt": "Download text (.txt)",
+      "shortTxt": "TXT",
+      "busy": "Preparing {{format}}…",
+      "rendering": "Rendering {{format}}…",
+      "done": "{{format}} downloaded."
+    },
+    "sidebar": {
+      "options": "Options",
+      "hide": "Hide options",
+      "show": "Show options"
+    },
+    "status": {
+      "converting": "Dithering…",
+      "applying": "Applying adjustments…",
+      "loadingImage": "Loading image…",
+      "noImage": "Load an image to begin."
+    }
+  },
+  "common": {
+    "appName": "PixelDesign",
+    "language": "Language",
+    "english": "English",
+    "spanish": "Spanish",
+    "pageTitle": "PixelDesign: Image to dither",
+    "metaDescription": "PixelDesign: private client-only image-to-dither editor. Upload, pick an algorithm and palette, preview, export PNG at native resolution."
+  },
+  "errors": {
+    "downscaled": "Image exceeded limits and was downscaled to {{width}} × {{height}} px.",
+    "clamped": "Value out of range, clamped to {{max}} pixels.",
+    "pngFail": "PNG export failed. Try again.",
+    "convertFail": "Conversion failed. Try a different image.",
+    "unsupportedFormat": "Unsupported image format. Choose a browser-supported still image (JPEG or PNG).",
+    "animatedFirstFrame": "This format may be animated; only the first frame is used. Animation is not preserved; decoding depends on the browser.",
+    "outputLimit": "This image would create too many output pixels. Crop the image or use a smaller width."
+  }
+}

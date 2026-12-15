@@ -1,0 +1,187 @@
+{
+  "editor": {
+    "title": "Píxel · Dither · ASCII",
+    "upload": {
+      "hint": "Suelta una imagen aquí, elige un archivo o pégala (Ctrl/Cmd+V). Las imágenes quedan en memoria y nunca se suben: solo los ajustes se guardan localmente.",
+      "browse": "Elegir imagen",
+      "sample": "Probar una escena de ejemplo",
+      "dropHint": "o arrastra y suelta",
+      "dropNow": "Suelta para cargar la imagen",
+      "clear": "Quitar imagen",
+      "fileLabel": "Archivo de imagen",
+      "loaded": "{{name}} se cargó.",
+      "empty": "Aún no hay imagen cargada."
+    },
+    "modes": {
+      "label": "Estilo",
+      "pixel": "Píxel",
+      "dither": "Dither",
+      "ascii": "ASCII"
+    },
+    "controls": {
+      "heading": "Ajustes",
+      "groupPixel": "Píxel art",
+      "groupAscii": "ASCII",
+      "pixelHint": "Color más cercano, sin patrón: baja el ancho para píxeles más grandes. La paleta ajusta cada celda a sus tintas.",
+      "asciiHint": "Los glifos mapean lo oscuro a vacío y lo claro a denso. Con color original y más colores obtienes más pasos de tono.",
+      "characters": "Caracteres",
+      "charactersValue": "{{value}} caracteres de ancho",
+      "ramp": "Juego de caracteres",
+      "asciiColour": "Color del glifo",
+      "asciiColourCell": "Color de celda",
+      "asciiColourMono": "Tinta mono",
+      "asciiInvert": "Invertir escala",
+      "groupSize": "Tamaño",
+      "groupDither": "Tramado",
+      "width": "Ancho",
+      "widthValue": "{{value}} píxeles de ancho",
+      "widthNumber": "Ancho exacto",
+      "widthHint": "Un punto por píxel exportado: esta es la resolución de salida, hasta 4096.",
+      "widthInvalid": "Escribe un número entero entre {{min}} y {{max}}.",
+      "widthPresets": "Preajustes de ancho",
+      "widthSource": "Original",
+      "widthSourceHint": "Usa el ancho propio de la imagen ({{value}} px).",
+      "pixelSize": "Tamaño de píxel",
+      "pixelSizeValue": "{{value}} px por píxel",
+      "pixelSizeHint": "Solo zoom en pantalla. La exportación es siempre 1:1.",
+      "algorithm": "Algoritmo de tramado",
+      "look": "Estilo",
+      "lookHint": "Un clic fija el estilo de paleta y la forma de la trama.",
+      "palette": "Paleta",
+      "paletteHint": "Color original conserva los colores de la imagen; el resto fija una tinta y un papel estilizados.",
+      "colors": "Colores",
+      "colorsHint": "Menos colores muestran una trama más marcada (2 = dos tintas); más colores se acercan a la foto.",
+      "customHex": "Paleta hex personalizada",
+      "customHexHint": "Un color por token, p. ej. #000000 #ff004d #ffffff. Los colores válidos se aplican al salir del campo; se requieren al menos 2.",
+      "customHexInvalid": "{{count}} color(es) válido(s), {{invalid}} ignorado(s): escribe al menos 2 valores hex.",
+      "edge": "Bordes",
+      "edgeOff": "Desactivados",
+      "edgeSobel": "Tinta Sobel"
+    },
+    "ramps": {
+      "classic": "Clásico",
+      "blocks": "Bloques",
+      "dots": "Puntos",
+      "binary": "Binario"
+    },
+    "looks": {
+      "duotone": "Trama a dos tintas",
+      "print": "Trama en color",
+      "photo": "Tramado fotográfico"
+    },
+    "algorithms": {
+      "floyd": "Floyd-Steinberg",
+      "atkinson": "Atkinson",
+      "stucki": "Stucki",
+      "sierra": "Sierra",
+      "burkes": "Burkes",
+      "jjn": "Jarvis-Judice-Ninke",
+      "bayer4": "Bayer 4×4",
+      "bayer8": "Bayer 8×8",
+      "bluenoise": "Ruido azul",
+      "threshold": "Umbral",
+      "halftone": "Puntos de semitono"
+    },
+    "algorithmHints": {
+      "floyd": "Difusión de error. El valor por defecto para fotos: tono fiel y grano orgánico.",
+      "atkinson": "Contraste del Mac clásico: luces más altas, sombras más profundas, blancos limpios.",
+      "stucki": "Kernel amplio: degradados suaves con detalle fino.",
+      "sierra": "Todavía más amplio: transiciones más suaves y menos grano direccional.",
+      "burkes": "Kernel amplio sin la tercera fila: suave y rápido.",
+      "jjn": "El kernel clásico más amplio: el tono más suave en rasters grandes.",
+      "bayer4": "Trama ordenada 4×4. Celdas visibles y estables, con pasos gruesos.",
+      "bayer8": "Trama ordenada 8×8. El valor por defecto de impresión: patrón fino y estable que reproduce tonos suaves.",
+      "bluenoise": "Máscara de ruido 64×64: grano natural sin patrón repetido.",
+      "threshold": "Sin tramado. Bordes duros y gráficos de dos tonos puros.",
+      "halftone": "Pantalla de periódico: el tono se convierte en tamaño de punto en una rejilla de 6 px."
+    },
+    "palettes": {
+      "original": "Color original",
+      "mono": "Mono",
+      "paper": "Papel",
+      "amber": "Ámbar",
+      "cyan": "Cian",
+      "zine": "Fanzine",
+      "gameboy": "Game Boy",
+      "pico8": "PICO-8",
+      "custom": "Hex personalizado"
+    },
+    "edits": {
+      "heading": "Edición de imagen",
+      "rotate": "Rotación",
+      "flipH": "Voltear horizontal",
+      "flipV": "Voltear vertical",
+      "invert": "Invertir colores",
+      "background": "Fondo transparente",
+      "bgBlack": "Negro",
+      "bgWhite": "Blanco",
+      "brightness": "Brillo",
+      "brightnessValue": "{{value}} %",
+      "contrast": "Contraste",
+      "contrastValue": "{{value}} %",
+      "saturation": "Saturación",
+      "saturationValue": "{{value}} %",
+      "gamma": "Gamma",
+      "gammaValue": "{{value}}",
+      "crop": "Recorte (%)",
+      "cropX": "Recorte izquierda",
+      "cropY": "Recorte arriba",
+      "cropW": "Ancho del recorte",
+      "cropH": "Alto del recorte",
+      "reset": "Restablecer edición"
+    },
+    "preview": {
+      "heading": "Vista previa",
+      "loading": "Tramando…",
+      "canvasLabel": "Vista previa tramada: {{cols}} × {{rows}} píxeles, {{algorithm}}",
+      "viewOriginal": "Ver original",
+      "viewProcessed": "Ver resultado",
+      "originalLabel": "Imagen original: {{cols}} × {{rows}} píxeles",
+      "pixelLabel": "Vista previa de píxel art: {{cols}} × {{rows}} píxeles",
+      "asciiLabel": "Vista previa ASCII: {{cols}} × {{rows}} caracteres",
+      "fit": "ajuste {{value}} %",
+      "updated": "Vista previa actualizada: {{cols}} × {{rows}} píxeles."
+    },
+    "progress": {
+      "percent": "{{value}} %"
+    },
+    "export": {
+      "heading": "Exportar",
+      "png": "Descargar PNG",
+      "shortPng": "PNG",
+      "txt": "Descargar texto (.txt)",
+      "shortTxt": "TXT",
+      "busy": "Preparando {{format}}…",
+      "rendering": "Generando {{format}}…",
+      "done": "{{format}} descargado."
+    },
+    "sidebar": {
+      "options": "Opciones",
+      "hide": "Ocultar opciones",
+      "show": "Mostrar opciones"
+    },
+    "status": {
+      "converting": "Tramando…",
+      "applying": "Aplicando ajustes…",
+      "loadingImage": "Cargando imagen…",
+      "noImage": "Carga una imagen para empezar."
+    }
+  },
+  "common": {
+    "appName": "PixelDesign",
+    "language": "Idioma",
+    "english": "Inglés",
+    "spanish": "Español",
+    "pageTitle": "PixelDesign: Imagen a dithering",
+    "metaDescription": "PixelDesign: editor de imagen a dithering privado y solo en tu navegador. Sube, elige algoritmo y paleta, previsualiza y exporta PNG a resolución nativa."
+  },
+  "errors": {
+    "downscaled": "La imagen superó los límites y se redujo a {{width}} × {{height}} px.",
+    "clamped": "Valor fuera de rango, ajustado a {{max}} píxeles.",
+    "pngFail": "La exportación PNG falló. Inténtalo de nuevo.",
+    "convertFail": "La conversión falló. Prueba con otra imagen.",
+    "unsupportedFormat": "Formato de imagen no compatible. Elige una imagen fija compatible con el navegador (JPEG o PNG).",
+    "animatedFirstFrame": "Este formato puede ser animado; solo se usa el primer fotograma. La animación no se conserva; la decodificación depende del navegador.",
+    "outputLimit": "Esta imagen generaría demasiados píxeles de salida. Recórtala o usa un ancho menor."
+  }
+}

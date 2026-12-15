@@ -1,0 +1,1484 @@
+/* PixelDesign - terminal UI.
+   Visual language: monospace chrome, near-black surfaces, square corners,
+   one warm amber accent, teal focus, bracket affordances and box-drawing
+   separators. No gradients, no card radii, no decorative shadows. Contrast:
+   text #e8e6df on #08090a (~17:1), secondary #8f9792 (~7:1), focus #7fd1c0
+   (~9:1). Layout: full-bleed docked editor frame - title bar, maximized
+   stage, options dock on the right rail, export strip under the stage,
+   status bar. The page never scrolls; only the dock scrolls internally. The
+   dithered raster is contain-fitted to the stage on both axes (Preview). */
+
+:root {
+  color-scheme: dark;
+  --bg: #08090a;
+  --surface: #0d0f10;
+  --surface-raised: #121517;
+  --hairline: #23282b;
+  --hairline-strong: #333a3e;
+  --text: #e8e6df;
+  --text-secondary: #8f9792;
+  --accent: #f0a85a;
+  --accent-text: #0a0b0c;
+  --accent-hover: #ffc078;
+  --focus: #7fd1c0;
+  --notice-text: #e8c547;
+  --radius-control: 0px;
+  /* Docked control height: compact on desktop pointers, 44px on touch so the
+     WCAG target size is preserved where it actually matters. */
+  --control-h: 34px;
+  --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-mono:
+    ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'JetBrains Mono', 'IBM Plex Mono', Menlo,
+    Consolas, monospace;
+  --font-ui: var(--font-mono);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-h: 44px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+img,
+canvas,
+pre {
+  max-width: 100%;
+}
+
+/* Square, quiet terminal scrollbars (the dock is the only scrolling area). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--hairline-strong);
+  border-radius: 0;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Full-bleed frame: title bar / stage + right options dock / status bar. */
+.app {
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  /* Explicit zero-min column: the header row holds nowrap actions, and an
+     auto track would size to their max-content, blowing the shell wider than
+     the viewport on mid screens (the title must be able to ellipsize). */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+}
+
+/* Title bar: prompt + name + locale + options toggle on one line. */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 40px;
+  padding: 0 0.75rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.app-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.app-title::before {
+  content: '❯' / '';
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.app-title-sep {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.app-title-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+/* Block cursor: the one perpetual motion in the chrome. */
+.app-cursor {
+  flex: none;
+  display: inline-block;
+  width: 0.48rem;
+  height: 0.95em;
+  margin-left: 0.2rem;
+  background: var(--accent);
+  vertical-align: middle;
+}
+
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.locale-switcher {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.locale-switcher .button-secondary {
+  padding: 0.3rem 0.55rem;
+  min-height: var(--control-h);
+  font-size: 0.64rem;
+}
+
+.locale-switcher .button-secondary[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+/* Docked layout: maximized stage LEFT, fixed options dock RIGHT. */
+.layout {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  display: grid;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+}
+
+.layout:has(> .sidebar[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Options dock: stacked groups behind hairline separators. */
+.sidebar {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border-left: 1px solid var(--hairline);
+}
+
+.sidebar[hidden] {
+  display: none;
+}
+
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.sidebar-scroll > .panel {
+  border-bottom: 1px dashed var(--hairline);
+  padding: 0 0 0.9rem;
+  margin-bottom: 0.9rem;
+}
+
+.sidebar-scroll > .panel:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.panel {
+  min-width: 0;
+}
+
+/* Panel headings: tracked terminal labels, bracketed by the accent. */
+.panel h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.panel h2.eyebrow {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.controls > h2::before {
+  content: '[ ' / '';
+  color: var(--accent);
+}
+
+.controls > h2::after {
+  content: ' ]' / '';
+  color: var(--accent);
+}
+
+.field {
+  margin-bottom: 0.65rem;
+}
+
+.field:last-child {
+  margin-bottom: 0;
+}
+
+.field-row {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-bottom: 0.65rem;
+}
+
+.field-row .field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+.field-row .field input[type='range'] {
+  margin-top: auto;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* One-line explanation under a control: the algorithm and palette hints. */
+.field-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.62rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* Palette swatch: the exact ink/paper chips the artifact will use. */
+.palette-swatch {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--hairline-strong);
+  line-height: 0;
+}
+
+.palette-swatch-chip {
+  width: 6px;
+  height: 10px;
+  display: block;
+}
+
+.palette-group {
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+}
+
+/* Square range chrome: 2px rail + amber thumb, no rounded UA widgets. */
+input[type='range'] {
+  width: 100%;
+  min-height: var(--control-h);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--hairline-strong);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 9px;
+  height: 16px;
+  margin-top: -7px;
+  background: var(--accent);
+  border: 0;
+  border-radius: 0;
+}
+
+input[type='range']::-moz-range-track {
+  height: 2px;
+  background: var(--hairline-strong);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 9px;
+  height: 16px;
+  background: var(--accent);
+  border: 0;
+  border-radius: 0;
+}
+
+/* TUI radio/checkbox groups: the bracket is the control, the native input
+   stays focusable and drives :checked through :has(). */
+.radio-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.1rem 0.9rem;
+}
+
+.radio-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 0;
+  border-radius: 0;
+  padding: 0.1rem 0;
+  min-height: var(--control-h);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+/* Decorative TUI glyphs use the CSS alt-text form (`/ ''`) so generated
+   content never pollutes the accessible name of the control or heading it
+   decorates. :checked already exposes the state on its own. */
+.radio-pill::before {
+  content: '[ ]' / '';
+  color: var(--text-secondary);
+  font-weight: 700;
+  letter-spacing: 0;
+  white-space: pre;
+}
+
+.radio-pill:has(input:checked) {
+  color: var(--text);
+}
+
+.radio-pill:has(input:checked)::before {
+  content: '[x]' / '';
+  color: var(--accent);
+}
+
+.radio-pill input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.radio-pill:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cols-number,
+.crop-input {
+  width: 7rem;
+  min-height: var(--control-h);
+  font: inherit;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  caret-color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 0;
+  padding: 0.32rem 0.5rem;
+}
+
+.cols-number[aria-invalid='true'],
+.crop-input[aria-invalid='true'] {
+  border-color: var(--notice-text);
+}
+
+.field-error {
+  margin: 0.35rem 0 0;
+  font-size: 0.68rem;
+  color: var(--notice-text);
+  overflow-wrap: anywhere;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.preset-row .preset-button {
+  min-width: 3rem;
+  min-height: var(--control-h);
+  padding: 0.3rem 0.6rem;
+  font-size: 0.64rem;
+}
+
+/* T8 image edits: 2×2 crop grid over the same square inputs. */
+/* Mode switch: three artifacts on one raster. Selected tab carries a 3px
+   underline plus fill (never colour alone); single row, horizontal scroll
+   on narrow docks so labels never wrap onto a second row. */
+.mode-field { margin-bottom: 0.9rem; }
+
+.custom-hex-input {
+  width: 100%;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  padding: 0.45rem 0.55rem;
+}
+.mode-switch { display: flex; flex-wrap: nowrap; overflow-x: auto; border: 1px solid var(--hairline); background: var(--surface); scrollbar-width: none; }
+.mode-switch::-webkit-scrollbar { display: none; }
+.mode-switch .mode-button { flex: 1 0 auto; border: 0; border-bottom: 3px solid transparent; border-radius: 0; min-height: var(--control-h); padding: 0.45rem 0.6rem; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--text-secondary); background: transparent; }
+.mode-switch .mode-button + .mode-button { border-left: 1px solid var(--hairline); }
+.mode-switch .mode-button[aria-pressed='true'] { color: var(--accent-text); background: var(--accent); border-bottom: 3px solid var(--accent-text); font-weight: 700; }
+.mode-glyph { margin-right: 0.35rem; letter-spacing: 0.05em; }
+.crop-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.crop-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.crop-name {
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* One select language: native chrome stripped, square surface, mono chevron. */
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: var(--control-h);
+  font: inherit;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  color: var(--text);
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238f9792' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 0.75rem auto;
+  border: 1px solid var(--hairline);
+  border-radius: 0;
+  padding: 0.32rem 1.6rem 0.32rem 0.5rem;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.select option {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+/* Buttons: square, tracked uppercase, one accent fill. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  padding: 0.4rem 0.8rem;
+  min-height: var(--control-h);
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button svg {
+  flex-shrink: 0;
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.preset-button {
+  min-height: var(--control-h);
+  padding: 0.3rem 0.65rem;
+  font-size: 0.64rem;
+}
+
+.button-secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--hairline-strong);
+}
+
+.panel-toggle {
+  width: var(--control-h);
+  min-height: var(--control-h);
+  padding: 0;
+}
+
+/* Intake surface: a terminal frame that fills the stage. */
+.dropzone {
+  display: block;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 0;
+  padding: 1rem 0.75rem;
+  text-align: center;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.dropzone .dropzone-hint {
+  display: block;
+  margin: 0;
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.preview-chooser {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 9rem;
+  padding: 1.5rem 1.25rem;
+  font: inherit;
+  text-align: center;
+  background: var(--bg);
+}
+
+.preview-chooser svg {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+
+.preview-panel[data-drop-active='true'] .preview-chooser {
+  border-color: var(--focus);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.preview-panel[data-drop-active='true'] .preview-chooser svg {
+  color: var(--focus);
+}
+
+.preview-chooser-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.preview-chooser-label::before {
+  content: '[ ' / '';
+  color: var(--accent);
+}
+
+.preview-chooser-label::after {
+  content: ' ]' / '';
+  color: var(--accent);
+}
+
+.preview-intake {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 0;
+  text-align: center;
+  overflow: auto;
+}
+
+.preview-intake .notice {
+  width: min(32rem, 100%);
+  margin: 0;
+}
+
+.preview-error {
+  width: min(32rem, 100%);
+  align-self: center;
+  margin: 0 0 0.75rem;
+}
+
+.preview-intake .privacy-note {
+  margin: 0;
+  padding-inline: 1rem;
+  max-width: 48rem;
+}
+
+/* Drop feedback: dashed focus frame + label, additive and pointer-inert. */
+.preview-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: rgba(8, 9, 10, 0.88);
+  border: 1px dashed var(--focus);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Stage region: flush with the shell; preview on top, export strip below. */
+.viewport {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.preview-panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Pending bar: a 2px activity line pinned to the panel's top edge. */
+.preview-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: 2px;
+  overflow: hidden;
+  background: var(--hairline);
+  pointer-events: none;
+}
+
+.preview-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+}
+
+.preview-progress.is-indeterminate .preview-progress-fill {
+  width: 40%;
+  transform: none;
+  opacity: 0.65;
+}
+
+/* Document strip: eyebrow + pending/fit readouts + current-image actions. */
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 32px;
+  padding: 0.25rem 0.75rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.preview-head h2.eyebrow {
+  margin: 0;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.preview-head h2.eyebrow::before {
+  content: '▌ ' / '';
+  color: var(--accent);
+}
+
+.preview-head .button {
+  padding: 0.3rem 0.6rem;
+  min-height: var(--control-h);
+  font-size: 0.62rem;
+}
+
+.preview-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-pending-dot {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 0;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.preview-fit {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Stage canvas: contain-fit wrapper. The wrapper owns the visible box; the
+   canvas keeps its intrinsic pixels × scale raster and is scaled by inline
+   transform, so BOTH axes always fit and `.preview-scroll` never scrolls. */
+.preview-scroll {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0.75rem;
+}
+
+.preview-doc {
+  position: relative;
+  flex: none;
+}
+
+.preview-canvas {
+  display: block;
+  flex: none;
+  width: auto;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  background: var(--bg);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  transform-origin: top left;
+  /* The artifact is 1-bit: keep pixel edges hard at any contain-fit scale
+     instead of letting bilinear filtering blend the dither into grey. */
+  image-rendering: pixelated;
+}
+
+.notice {
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--notice-text);
+  border-radius: 0;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.72rem;
+  color: var(--text);
+  background: var(--surface-raised);
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+
+/* Dither skeleton: a checkerboard field is literally a 50% dither, so the
+   loading state previews the artifact. One masked node, one motion layer. */
+.preview-scroll.is-loading {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  margin: 0;
+  padding: 1.5rem 1rem;
+  min-height: 100%;
+  background: var(--bg);
+}
+
+.preview-skeleton-label {
+  position: static;
+  order: -1;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  opacity: 0.8;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+
+.preview-skeleton-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 0;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.dither-skel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  contain: layout paint;
+  pointer-events: none;
+}
+
+.dither-skel-field {
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  background-color: var(--bg);
+  background-image: repeating-conic-gradient(var(--text-secondary) 0% 25%, transparent 0% 50%);
+  background-size: var(--skel-cell, 16px) var(--skel-cell, 16px);
+  -webkit-mask-image:
+    radial-gradient(115% 90% at 50% 46%, black 26%, transparent 82%),
+    linear-gradient(to bottom, black 55%, transparent 98%);
+  mask-image:
+    radial-gradient(115% 90% at 50% 46%, black 26%, transparent 82%),
+    linear-gradient(to bottom, black 55%, transparent 98%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.dither-skel.is-static .dither-skel-field {
+  opacity: 0.24;
+  animation: none;
+}
+
+.privacy-note {
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  margin: 0.75rem 0 0;
+}
+
+/* Status bar: one terminal line with bracketed measurements. */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 26px;
+  padding: 0.2rem 0.75rem;
+  background: var(--surface);
+  border-top: 1px solid var(--hairline);
+  font-size: 0.64rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusbar-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.statusbar-status::before {
+  content: '❯ ' / '';
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.statusbar-segment {
+  flex: 0 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.statusbar-nums::before {
+  content: '[' / '';
+  color: var(--text-secondary);
+}
+
+.statusbar-nums::after {
+  content: ']' / '';
+  color: var(--text-secondary);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: pre;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Collapsible groups: [+]/[-] marker + tracked label, no cards. */
+.group-heading {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0.7rem 0 0.5rem;
+  padding: 0.2rem 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.group:first-of-type .group-toggle {
+  margin-top: 0;
+}
+
+.group-sign {
+  flex: none;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.group-toggle-label {
+  overflow-wrap: anywhere;
+}
+
+.group-body[hidden] {
+  display: none;
+}
+
+/* Export strip: title + square actions behind a top hairline. */
+.export-bar {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.4rem 0.75rem;
+  background: var(--surface);
+  border-top: 1px solid var(--hairline);
+}
+
+.export-bar-title {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.export-bar-title::before {
+  content: '▌ ' / '';
+  color: var(--accent);
+}
+
+.export-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.export-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.export-actions .button {
+  padding: 0.3rem 0.6rem;
+  min-height: var(--control-h);
+  font-size: 0.64rem;
+}
+
+.export-actions .button-label::before {
+  content: '[' / '';
+  margin-right: 0.1em;
+  opacity: 0.55;
+}
+
+.export-actions .button-label::after {
+  content: ']' / '';
+  margin-left: 0.1em;
+  opacity: 0.55;
+}
+
+/* Export activity bar: indeterminate 2px line at the strip's top edge. */
+.export-activity {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 2px;
+  overflow: hidden;
+  background: var(--hairline);
+  pointer-events: none;
+}
+
+.export-activity-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+}
+
+.export-activity.is-indeterminate .export-activity-fill {
+  width: 40%;
+  transform: none;
+  opacity: 0.65;
+}
+
+/* T12 hover gate: every :hover rule lives here and nowhere else, so
+   touch/coarse-pointer users never get a stuck hover state. */
+@media (hover: hover) and (pointer: fine) {
+  .radio-pill:hover {
+    color: var(--text);
+  }
+
+  .radio-pill:hover::before {
+    color: var(--accent);
+  }
+
+  .select:hover {
+    border-color: var(--hairline-strong);
+  }
+
+  .group-toggle:hover {
+    color: var(--text);
+  }
+
+  .group-toggle:hover .group-sign {
+    color: var(--accent-hover);
+  }
+
+  .button:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .button-secondary:hover {
+    background: var(--surface-raised);
+    border-color: var(--text-secondary);
+    color: var(--text);
+  }
+
+  .dropzone:hover {
+    border-color: var(--text-secondary);
+    color: var(--text);
+  }
+
+  .preview-chooser:hover {
+    background: var(--surface);
+  }
+
+  .preview-chooser:hover svg {
+    color: var(--accent-hover);
+  }
+}
+
+/* Motion: GPU-only (transform/opacity), strong ease-out enter, press
+   feedback, one blinking block cursor. Gated behind no-preference; the
+   reduce block below is the global kill. */
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .radio-pill,
+  .dropzone {
+    transition:
+      transform 120ms var(--ease-enter),
+      background-color 200ms var(--ease-enter),
+      border-color 200ms var(--ease-enter),
+      color 200ms var(--ease-enter);
+  }
+
+  .button:active {
+    transition-duration: 80ms;
+  }
+
+  .app-cursor {
+    animation: cursor-blink 1.06s steps(1, end) infinite;
+  }
+
+  .sidebar-scroll > section {
+    animation: rise-in 200ms var(--ease-enter) both;
+  }
+
+  .viewport {
+    animation: rise-in 200ms var(--ease-enter) both;
+  }
+
+  .preview-canvas {
+    transition:
+      opacity 180ms var(--ease-enter),
+      filter 180ms var(--ease-enter);
+  }
+
+  .preview-progress-fill {
+    transition: transform 180ms var(--ease-enter);
+  }
+
+  .preview-progress.is-indeterminate .preview-progress-fill {
+    animation: preview-progress-slide 1.5s linear infinite;
+  }
+
+  .export-activity.is-indeterminate .export-activity-fill {
+    animation: preview-progress-slide 1.5s linear infinite;
+  }
+
+  .preview-skeleton-dot,
+  .preview-pending-dot {
+    animation: preview-skeleton-pulse 2.6s ease-in-out infinite alternate;
+  }
+
+  .dither-skel .dither-skel-field {
+    animation: dither-skel-breathe 2.6s ease-in-out infinite alternate;
+    will-change: opacity;
+  }
+
+  .statusbar-status {
+    transition: opacity 160ms var(--ease-enter);
+  }
+
+  .select,
+  .cols-number,
+  .crop-input {
+    transition:
+      border-color 200ms var(--ease-enter),
+      opacity 200ms var(--ease-enter);
+  }
+
+  .notice {
+    transition: opacity 200ms var(--ease-enter);
+  }
+}
+
+@keyframes cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes dither-skel-breathe {
+  from {
+    opacity: 0.12;
+  }
+
+  to {
+    opacity: 0.28;
+  }
+}
+
+@keyframes preview-skeleton-pulse {
+  from {
+    opacity: 0.5;
+  }
+
+  to {
+    opacity: 0.8;
+  }
+}
+
+@keyframes preview-progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Small screens: the dock becomes a full-width strip on top of the stage,
+   which still fills 100dvh minus chrome; the page never scrolls. */
+@media (max-width: 47.99rem) {
+  .app-header {
+    min-height: 42px;
+    gap: 0.5rem;
+  }
+
+  .app-title-sub,
+  .app-title-sep,
+  .app-cursor {
+    display: none;
+  }
+
+  .app-title {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+  }
+
+  /* Icon-only export buttons: the label drops, the accessible name stays. */
+  .export-actions .button {
+    width: 44px;
+    padding: 0.4rem;
+  }
+
+  .export-actions .button-label {
+    display: none;
+  }
+
+  .export-group {
+    flex-basis: 100%;
+  }
+
+  .preview-clear.button {
+    width: 44px;
+    padding: 0.4rem;
+  }
+
+  .preview-clear .button-label {
+    display: none;
+  }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar {
+    order: -1;
+    max-height: 36dvh;
+    flex: 0 0 auto;
+    border-left: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .viewport {
+    flex: 1;
+  }
+
+  .field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .radio-group {
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  }
+
+  .preview-scroll {
+    padding: 0.5rem;
+  }
+
+  .statusbar {
+    flex-wrap: wrap;
+    row-gap: 0.2rem;
+  }
+}
+
+/* Mid screens: narrower fixed dock, fluid maximized stage. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+}
+
+/* Short stages (landscape phones): tighten the chrome, keep the document
+   fit rather than letting it scroll. */
+@media (max-height: 32rem) {
+  .app-header {
+    min-height: 34px;
+  }
+
+  .sidebar-scroll {
+    padding: 0.5rem;
+  }
+
+  .export-bar {
+    padding: 0.25rem 0.6rem;
+  }
+
+  .preview-head {
+    min-height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none;
+    transition: none;
+  }
+
+  /* Static pending indication: the indeterminate segment parks fully visible
+     at low opacity instead of freezing off-screen. No layout shift. */
+  .preview-progress.is-indeterminate .preview-progress-fill {
+    width: 100%;
+    transform: none;
+    opacity: 0.5;
+  }
+
+  /* Same static parking for the export activity bar. */
+  .export-activity.is-indeterminate .export-activity-fill {
+    width: 100%;
+    transform: none;
+    opacity: 0.5;
+  }
+
+  .app-cursor {
+    opacity: 1;
+  }
+}
+
+/* Kept last on purpose: the motion-contract test slices 1200 chars after the
+   last .preview-drop-overlay occurrence and requires no animation there. */
+@media (prefers-reduced-motion: no-preference) {
+  .preview-drop-overlay {
+    transition: opacity 160ms var(--ease-enter);
+  }
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- PixelDesign mark: dithered-sunset bands + sun, solid shapes only so it reads at 16px. -->
+  <rect width="64" height="64" fill="#0a0b0c"/>
+  <rect y="0" width="64" height="19" fill="#f0a85a"/>
+  <rect y="19" width="64" height="13" fill="#e9d28f"/>
+  <rect y="32" width="64" height="11" fill="#a9cfae"/>
+  <rect y="43" width="64" height="12" fill="#6fbfae"/>
+  <rect y="55" width="64" height="9" fill="#274b57"/>
+  <circle cx="32" cy="30" r="13" fill="#fff6e8"/>
+  <rect x="8" y="50" width="48" height="6" fill="#0a0b0c"/>
+</svg>
