@@ -2,15 +2,16 @@
   <img src="public/banner.png" alt="PixelDesign: pixel art, dither and ASCII in your browser" width="100%">
 </p>
 
-# PixelDesign: Image to Dither
+# PixelDesign: Pixel Art, Dither & ASCII
 
-Turn any image into a dithered raster, right in your browser. Pick a style, an algorithm and a palette, preview it live, and export a PNG. No server, no uploads, no tracking: your images never leave your device.
+Turn any image into pixel art, a dithered raster, or ASCII art, right in your browser. Pick a style, an algorithm and a palette, preview it live, and export a PNG (or ASCII `.txt`). No server, no uploads, no tracking: your images never leave your device.
 
 ## Features
 
 - Three styles in one editor: **Dither**, **Pixel** and **ASCII**
-- Dithering algorithms: Floyd-Steinberg, Atkinson, Stucki, Sierra, Burkes, JJN, Bayer 4x4 and 8x8, blue noise, and plain threshold
-- Palettes: Original color (extracted from your image), Mono, Paper, Amber, Cyan, Zine, Game Boy, or your own hex colors
+- Dithering algorithms: Floyd-Steinberg, Atkinson, Stucki, Sierra, Burkes, JJN, Bayer 4x4 and 8x8, blue noise, halftone dots, and plain threshold
+- Palettes: Original color (extracted from your image), Mono, Paper, Amber, Cyan, Zine, Game Boy, PICO-8, or your own hex colors
+- Optional Sobel ink edge pass, which darkens outlines before conversion
 - One-click looks: Duotone screen, Color screen and Photo dither
 - Image edits before conversion: crop, rotate, flip, invert, brightness, contrast, saturation and gamma
 - Native PNG export at the resolution you choose (up to 4096 px wide), plus ASCII `.txt` export
@@ -37,7 +38,7 @@ Open the local URL Vite prints in your terminal (usually `http://localhost:5173`
    - **Pixel**: snaps the image to the palette with no pattern, for chunky pixel art.
    - **ASCII**: renders the image as text characters, exportable as PNG or `.txt`.
 3. Adjust the image edits if needed. They apply before conversion, so they change the result.
-4. Export the PNG. The preview and the export use the exact same pixels.
+4. Export the PNG (or the ASCII `.txt`). The preview and the export use the exact same pixels.
 
 ## Scripts
 
